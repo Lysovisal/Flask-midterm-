@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simple eCommerce Homepage</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="flex items-center justify-between p-4 bg-white shadow-md sticky top-0 z-50">
+    <h1 class="text-2xl font-bold text-indigo-600"><a href="/">ShopNow</a></h1>
+    <nav class="space-x-6">
+      <a href="/" class="{{ 'active' if module == 'home' }}">Home</a>
+      <a href="/products" class="{{ 'active' if module == 'products' }}">Products</a>
+      <a href="/contact" class="{{ 'active' if module == 'contact' }}">Contact</a>
+    </nav>
+    <div class="cart-btn">
+        <a href="/cart">
+            <button id="btn_cart" class="relative {{ 'active' if module == 'cart' }}"> Cart (0)</button>
+        </a>
+    </div>
+  </header>
+    <!-- Hero Section -->
+  {% block content %}
+
+  {% endblock %}
+  <!-- Footer -->
+  <footer class="bg-gray-100 text-center text-sm py-6">
+    © 2025 ShopNow. All rights reserved.
+  </footer>
+{% block custom_script %}
+
+{% endblock %}
+<script>
+    function CountCartItem(){
+    let carts_count = (JSON.parse(localStorage.getItem('carts') ?? '[]')).length
+    document.getElementById('btn_cart').innerText = `Cart(${carts_count})`
+    }
+    CountCartItem()
+    </script>
+</body>
+</html>
+

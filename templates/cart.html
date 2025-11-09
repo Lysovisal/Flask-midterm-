@@ -1,0 +1,222 @@
+{% extends 'master.html' %}
+{% block content %}
+<style>
+:root{
+  --accent:#276eff;
+  --muted:#666;
+  --bg:#f7f9fc;
+  --card:#fff;
+  --danger:#e74c3c;
+}
+body{
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  margin: 0;
+  padding: 0;
+  color:#111;
+}
+.cart-container{
+  max-width: 980px;
+  margin: 20px auto;
+  background: var(--card);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(10,15,30,0.06);
+  overflow: hidden;
+  padding: 20px;
+}
+.cart-items h2{
+  margin: 0 0 20px;
+  font-size: 18px;
+}
+.cart-item{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f1f3f5;
+}
+.product-img {
+    width: 70px;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 12px;
+    margin-bottom: 1rem;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+.item-details{
+  flex:1;
+}
+.cart-item-title{
+  font-weight: 600;
+  font-size: 20px;
+}
+.quantity{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.quantity input{
+  width: 50px;
+  padding: 4px;
+  text-align: center;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+.cart-item-price{
+  font-weight: 600;
+}
+button{
+  cursor:pointer;
+  border:none;
+  background:var(--accent);
+  color:#fff;
+  padding:4px 8px;
+  border-radius:4px;
+}
+button:hover{
+  background:palevioletred;
+}
+.remove-btn{
+  background:var(--danger);
+  padding:4px 10px;
+}
+.continue-shopping,
+.checkout-btn{
+  display: inline-block;
+  background: var(--accent);
+  color: white;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-weight: 600;
+  text-decoration: none;
+  margin-top: 10px;
+}
+.continue-shopping:hover,
+.checkout-btn:hover {
+    background-color: palevioletred;
+}
+.summary{
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 1px solid #eee;
+}
+.summary h3{
+  margin-top: 0;
+  text-align: center;
+}
+.summary-row{
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 0;
+  font-size: 14px;
+}
+</style>
+<div class="cart-container">
+    <div class="cart-items">
+        <h2>Your Cart</h2>
+        <div id="item_box"></div>
+        <a href="/products" class="continue-shopping">Continue Shopping</a>
+    </div>
+    <div class="summary">
+        <h3>Order Summary</h3>
+        <div class="summary-row">
+            <span class="summary-total">Total USD:</span>
+            <strong id="label_total_usd" class="summary-total">$0</strong>
+        </div>
+        <div class="summary-row">
+            <span class="summary-total">Total KHR:</span>
+            <strong id="label_total_khr" class="summary-total">៛0</strong>
+        </div>
+        <a href="/checkout" class="checkout-btn">Proceed to Checkout</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block custom_script %}
+<script>
+function RenderCart() {
+    let item_box = document.getElementById('item_box')
+    let cart = JSON.parse(localStorage.getItem('carts') || '[]')
+
+    let cart_item_html = ''
+    let total = 0
+
+    if (cart.length === 0) {
+        item_box.innerHTML = "<p>Your cart is empty.</p>"
+    } else {
+        cart.forEach((item) => {
+            let price = parseFloat(item.price) || 0
+            let qty = parseInt(item.qty) || 1
+            const itemTotal = price * qty
+            total += itemTotal
+
+            cart_item_html += `
+                <div class="cart-item" data-id="${item.id}">
+                    <div class="item-details">
+                        <div class="cart-item-title">${item.title}</div>
+                    </div>
+                    <div class="quantity">
+                        <button class="qty-minus">-</button>
+                        <input type="number" value="${qty}" readonly>
+                        <button class="qty-plus">+</button>
+                    </div>
+                    <div class="cart-item-price">$${itemTotal.toFixed(2)}</div>
+                    <button class="remove-btn">Remove</button>
+                </div>
+            `;
+        });
+
+        item_box.innerHTML = cart_item_html;
+    }
+
+    // event bindings
+    document.querySelectorAll('.qty-minus').forEach(btn => {
+        btn.addEventListener('click', function() {
+            let id = this.closest('.cart-item').dataset.id
+            updateCartQuantity(id, -1)
+        })
+    })
+    document.querySelectorAll('.qty-plus').forEach(btn => {
+        btn.addEventListener('click', function() {
+            let id = this.closest('.cart-item').dataset.id
+            updateCartQuantity(id, 1)
+        })
+    })
+    document.querySelectorAll('.remove-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            let id = this.closest('.cart-item').dataset.id
+            removeFromCart(id)
+        })
+    })
+
+    // totals
+    let total_khr = Math.ceil(total * 4100 / 100) * 100
+    document.getElementById('label_total_usd').innerText = `$${total.toFixed(2)}`
+    document.getElementById('label_total_khr').innerText = `៛${total_khr.toLocaleString()}`
+}
+
+function updateCartQuantity(productId, change) {
+    let cart = JSON.parse(localStorage.getItem('carts') || '[]');
+    const item = cart.find(i => String(i.id) === String(productId))
+    if (item) {
+        item.qty += change
+        if (item.qty <= 0) {
+            cart = cart.filter(i => String(i.id) !== String(productId))
+        }
+        localStorage.setItem('carts', JSON.stringify(cart))
+        RenderCart()
+    }
+}
+
+function removeFromCart(productId) {
+    let cart = JSON.parse(localStorage.getItem('carts') || '[]')
+    cart = cart.filter(item => String(item.id) !== String(productId))
+    localStorage.setItem('carts', JSON.stringify(cart))
+    RenderCart()
+}
+
+// Initialize once DOM ready
+document.addEventListener('DOMContentLoaded', RenderCart)
+</script>
+{% endblock %}

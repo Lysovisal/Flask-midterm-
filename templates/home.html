@@ -1,0 +1,54 @@
+{% extends 'master.html' %}
+
+{% block content %}
+    {% include 'slider.html' %}
+     <div class="product-container">
+    {% for item in products %}
+        <div class="product-card">
+            <div class="product-category">{{ item['category'] }}</div>
+            <a href="/products/{{ item['id'] }}"><img src="{{ item['image'] }}" alt="{{ item['title'] }}" id="data-img" ></a>
+            <p class="product-title" id="data-title">{{ item['title'] }}</p>
+            <p class="item-price" id="data-price">{{ item['price'] }}</p>
+            <input
+                type="button"
+                class="add-cart-btn"
+                value="Add to cart"
+                data-id = "{{ item['id'] }}"
+                data-title = "{{ item['title'] }}"
+                data-img = "{{ item['image'] }}"
+                data-price = "{{ item['price'] }}"
+            >
+        </div>
+    {% endfor %}
+</div>
+  {% endblock %}
+
+{% block custom_script %}
+    <script>
+        let carts = JSON.parse(localStorage.getItem('carts') ?? '[]')
+        document.querySelectorAll('.add-cart-btn').forEach(item=>{
+            item.addEventListener('click',function (){
+                let id = this.getAttribute('data-id')
+                let title = this.getAttribute('data-title')
+                let img = this.getAttribute('data-img')
+                let price = this.getAttribute('data-price')
+                let dpl_index = carts.findIndex(cart => cart.id === id)
+                if (dpl_index !== -1){
+                    carts[dpl_index].qty += 1
+                    localStorage.setItem('carts',JSON.stringify(carts))
+                    return
+                }else{
+                    carts.push({
+                    'id' : id,
+                    'title' : title,
+                    'qty': 1,
+                    'img': img,
+                    'price': price
+                })
+                }
+                localStorage.setItem('carts',JSON.stringify(carts))
+                CountCartItem()
+            })
+        })
+    </script>
+{% endblock %}
